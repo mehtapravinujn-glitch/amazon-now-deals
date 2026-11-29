@@ -1,8 +1,13 @@
 name: Amazon Now Deals Alert
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/amazon_deals.yml'
+      - 'bot/**'
   schedule:
-    # Runs at 1 minute past every hour
+    # Hourly scan retained to avoid excessive Amazon requests
     - cron: '1 * * * *'
 
   workflow_dispatch:
