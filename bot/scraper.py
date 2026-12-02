@@ -289,6 +289,7 @@ class AmazonNowScraper:
         self.session = requests.Session()
         self.session.headers.update(config.DEFAULT_HEADERS)
         self.captcha_blocked = False
+        self.fetch_failed = False
 
         # Populate session cookies if provided
         cookies = parse_cookie_string(cookie_str or config.AMAZON_COOKIE)
@@ -488,10 +489,21 @@ class AmazonNowScraper:
                 cards = [c for c in soup.select('div[data-asin]') if c.get("data-asin", "").strip()]
 
             if not cards:
+                self.fetch_failed = True
                 page_title = soup.title.get_text(" ", strip=True)[:120] if soup.title else "(no page title)"
+                raw_lower = (resp.text or "").lower()
                 body_text = soup.get_text(" ", strip=True).lower()
-                markers = [m for m in ("captcha", "robot check", "sorry", "sign in", "not available", "amazontez") if m in body_text]
-                print(f"    [⚠️ {label} P.{page}] 0 product cards | HTTP {resp.status_code} | final_url={resp.url[:180]} | title={page_title!r} | html_bytes={len(resp.text)} | page_markers={markers or ['none']}")
+                marker_terms = ("captcha", "validatecaptcha", "robot check", "sorry", "sign in", "not available", "amazontez", "automated access", "unusual traffic", "access denied", "request was rejected")
+                markers = [m for m in marker_terms if m in raw_lower or m in body_text]
+                content_type = resp.headers.get("Content-Type", "(missing)")
+                server = resp.headers.get("Server", "(missing)")
+                print(f"    [❌ {label} P.{page}] NO PRODUCT CARDS — response is not parseable as an Amazon listing.")
+                print(f"       HTTP={resp.status_code} | content_type={content_type!r} | html_bytes={len(resp.content)} | title={page_title!r}")
+                print(f"       final_url={resp.url[:180]} | server={server!r} | page_markers={markers or ['none']}")
+                if len(resp.content) < 8000:
+                    print("       Diagnosis: unusually small response for a product listing; likely restricted, incomplete, or alternate Amazon HTML.")
+                else:
+                    print("       Diagnosis: response has content but expected product-card selectors found no cards; Amazon page structure may have changed.")
                 break
 
             seen_in_page = set()
