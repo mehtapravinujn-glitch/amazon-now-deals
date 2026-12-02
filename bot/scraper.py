@@ -488,7 +488,10 @@ class AmazonNowScraper:
                 cards = [c for c in soup.select('div[data-asin]') if c.get("data-asin", "").strip()]
 
             if not cards:
-                print(f"    [ℹ️ {label} P.{page}] 0 product cards found. Reached end of {label}.")
+                page_title = soup.title.get_text(" ", strip=True)[:120] if soup.title else "(no page title)"
+                body_text = soup.get_text(" ", strip=True).lower()
+                markers = [m for m in ("captcha", "robot check", "sorry", "sign in", "not available", "amazontez") if m in body_text]
+                print(f"    [⚠️ {label} P.{page}] 0 product cards | HTTP {resp.status_code} | final_url={resp.url[:180]} | title={page_title!r} | html_bytes={len(resp.text)} | page_markers={markers or ['none']}")
                 break
 
             seen_in_page = set()
