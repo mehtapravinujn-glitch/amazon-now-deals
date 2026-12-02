@@ -202,6 +202,10 @@ def main():
         print("❌ Scraping blocked by Amazon CAPTCHA with 0 deals retrieved. Refresh AMAZON_COOKIE!")
         sys.exit(1)
 
+    if getattr(scraper, "fetch_failed", False) and not all_deals:
+        print("❌ Amazon returned no usable product listings. This is a scraping/page-response failure, not a Telegram delivery issue.")
+        sys.exit(1)
+
     # Sort all collected deals by highest discount first
     all_deals.sort(key=lambda d: d.get("discount", 0), reverse=True)
 
