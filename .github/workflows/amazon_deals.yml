@@ -8,7 +8,7 @@ on:
       - 'bot/**'
   schedule:
     # Hourly scan retained to avoid excessive Amazon requests
-    - cron: '1 * * * *'
+    - cron: '7 * * * *'
 
   workflow_dispatch:
     inputs:
